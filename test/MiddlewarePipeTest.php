@@ -10,6 +10,7 @@ use Laminas\Stratigility\Exception;
 use Laminas\Stratigility\IterableMiddlewarePipeInterface;
 use Laminas\Stratigility\MiddlewarePipe;
 use Laminas\Stratigility\MiddlewarePipeInterface;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -23,10 +24,10 @@ use SplQueue;
 use function iterator_to_array;
 use function sort;
 use function spl_object_hash;
-use function strpos;
+use function str_starts_with;
 use function var_export;
 
-class MiddlewarePipeTest extends TestCase
+final class MiddlewarePipeTest extends TestCase
 {
     use MiddlewareTrait;
 
@@ -50,9 +51,7 @@ class MiddlewarePipeTest extends TestCase
         return $handler;
     }
 
-    /**
-     * @group http-interop
-     */
+    #[Group('http-interop')]
     public function testCanPipeInteropMiddleware(): void
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
@@ -208,7 +207,7 @@ class MiddlewarePipeTest extends TestCase
         $methods = $r->getMethods(ReflectionMethod::IS_PUBLIC);
         $actual  = [];
         foreach ($methods as $method) {
-            if (strpos($method->getName(), '__') !== 0) {
+            if (! str_starts_with($method->getName(), '__')) {
                 $actual[] = $method->getName();
             }
         }
