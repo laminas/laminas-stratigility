@@ -23,6 +23,25 @@ $app->pipe(new PathMiddlewareDecorator('/api', $api)); // API middleware attache
 > request with the path `/users/foo`. This allows middleware segregated by path to
 > be re-used without changes to its own internal routing.
 
+<!-- markdownlint-disable-next-line heading-increment -->
+> ### Path-segregated middleware and security boundaries
+>
+> `PathMiddlewareDecorator` matches against the percent-decoded request path,
+> consistent with the Mezzio FastRoute router, so percent-encoding a character of
+> the prefix (or the bordering slash) will **not** skip the decorator.
+>
+> Even so, do not rely on path-segregated middleware as the *sole* security
+> boundary. Bind authorization to the matched route result, and/or reject
+> non-canonical paths at the edge of your pipeline (for example, respond with a
+> 400 when `rawurldecode($path) !== $path`). When the decorated middleware
+> delegates, downstream layers receive the path with the prefix restored;
+> characters that decoding turned into literal `%`, `?` or `#` are re-encoded so
+> the path remains a valid URI and the router's decoded view stays consistent
+> with a single decode of the original request. Avoid adding a further
+> application-level decode before routing: the router decodes the path itself,
+> so an extra decode could cause it to be decoded twice and reintroduce an
+> encoding-based bypass.
+
 ## Handling errors
 
 While the above will give you a basic application, it has no error handling

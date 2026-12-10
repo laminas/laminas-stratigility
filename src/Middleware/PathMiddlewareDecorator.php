@@ -9,12 +9,25 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use function rawurldecode;
 use function rtrim;
 use function str_starts_with;
 use function stripos;
 use function strlen;
+use function strtr;
 use function substr;
 
+/**
+ * Segregates a middleware to a URI path prefix.
+ *
+ * Security: the request path is canonicalized exactly once, via
+ * rawurldecode(), mirroring Mezzio's FastRouteRouter::match() (which also
+ * decodes a single time). Matching, border detection, and truncation all use
+ * that one decoded view, preventing percent-encoded prefixes or border slashes
+ * from evading the guard while the router still dispatches the decoded route.
+ * On a non-match the original raw request is forwarded unchanged, preserving
+ * the router's single decode and avoiding a double-decoding bypass.
+ */
 final readonly class PathMiddlewareDecorator implements MiddlewareInterface
 {
     /** @var string Path prefix under which the middleware is segregated.  */
@@ -27,7 +40,10 @@ final readonly class PathMiddlewareDecorator implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $path = $request->getUri()->getPath() ?: '/';
+        // Decode the path exactly once for matching, mirroring the router's own
+        // single rawurldecode() so percent-encoded prefixes/borders cannot evade
+        // the guard. The configured prefix is a developer literal (not decoded).
+        $path = rawurldecode($request->getUri()->getPath()) ?: '/';
 
         // Current path is shorter than decorator path
         if (strlen($path) < strlen($this->prefix)) {
@@ -45,9 +61,10 @@ final readonly class PathMiddlewareDecorator implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        // Trim off the part of the url that matches the prefix if it is not / only
+        // Trim off the part of the url that matches the prefix if it is not / only.
+        // Truncation operates on the DECODED $path, not the raw URI path.
         $requestToProcess = $this->prefix !== '/'
-            ? $this->prepareRequestWithTruncatedPrefix($request)
+            ? $this->prepareRequestWithTruncatedPrefix($request, $path)
             : $request;
 
         // Process our middleware.
@@ -70,10 +87,19 @@ final readonly class PathMiddlewareDecorator implements MiddlewareInterface
         return strlen($path) > $length ? $path[$length] : '';
     }
 
-    private function prepareRequestWithTruncatedPrefix(ServerRequestInterface $request): ServerRequestInterface
-    {
+    private function prepareRequestWithTruncatedPrefix(
+        ServerRequestInterface $request,
+        string $decodedPath
+    ): ServerRequestInterface {
         $uri  = $request->getUri();
-        $path = $this->getTruncatedPath($this->prefix, $uri->getPath());
+        $path = $this->getTruncatedPath($this->prefix, $decodedPath);
+
+        // rawurldecode() above may have produced literal '%', '?' or '#'
+        // (from %25, %3F, %23). PSR-7 Uri::withPath() throws on '?'/'#', and
+        // a bare '%' would be misparsed by the router, so re-encode them.
+        // strtr() is single-pass, so the replacements (%3F/%23/%25) are not
+        // double-encoded.
+        $path = strtr($path, ['%' => '%25', '?' => '%3F', '#' => '%23']);
         $new  = $uri->withPath($path);
         return $request->withUri($new);
     }
@@ -99,12 +125,14 @@ final readonly class PathMiddlewareDecorator implements MiddlewareInterface
             }
 
             /**
-             * Invokes the composed handler with a request using the original URI.
+             * Invokes the composed handler with the canonical DECODED path restored.
              *
-             * The decorated middleware may provide an altered response. However,
-             * we want to reset the path to the original path on invocation, as
-             * that is the part we originally modified, and is a part the decorated
-             * middleware should not modify.
+             * The decorated middleware may have changed the truncated path; this
+             * re-prepends the configured prefix to that (decoded) path, reconstructing
+             * the canonical decoded path (e.g. "/admin/secret") while respecting any
+             * path changes made by the decorated middleware. The downstream router
+             * decodes the path a second time, which is a no-op for singly-encoded
+             * paths.
              *
              * {@inheritDoc}
              */
