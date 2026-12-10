@@ -499,7 +499,7 @@ final class PathMiddlewareDecoratorTest extends TestCase
     ): void {
         // Guard: the protected middleware. Being applied means it ran and
         // returned its "blocked" response without invoking the final handler.
-        $guard = new class () implements MiddlewareInterface {
+        $guard = new class implements MiddlewareInterface {
             public function process(
                 ServerRequestInterface $request,
                 RequestHandlerInterface $handler
@@ -510,7 +510,7 @@ final class PathMiddlewareDecoratorTest extends TestCase
 
         // Final handler: the protected route that must never be reached unless
         // the guard has been applied first.
-        $finalHandler = new class () implements RequestHandlerInterface {
+        $finalHandler = new class implements RequestHandlerInterface {
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
                 return (new Response())->withHeader('X-Handler', 'reached');
@@ -973,7 +973,7 @@ final class PathMiddlewareDecoratorTest extends TestCase
         self::assertInstanceOf(ServerRequestInterface::class, $request);
 
         // Spy guard: observedPath stays null unless the guard actually runs.
-        $guard = new class () implements MiddlewareInterface {
+        $guard = new class implements MiddlewareInterface {
             public ?string $observedPath = null;
 
             public function process(
@@ -1027,7 +1027,7 @@ final class PathMiddlewareDecoratorTest extends TestCase
         $request = (new ServerRequest())->withUri($uri);
         self::assertInstanceOf(ServerRequestInterface::class, $request);
 
-        $guard = new class () implements MiddlewareInterface {
+        $guard = new class implements MiddlewareInterface {
             public function process(
                 ServerRequestInterface $request,
                 RequestHandlerInterface $handler
@@ -1036,7 +1036,7 @@ final class PathMiddlewareDecoratorTest extends TestCase
             }
         };
 
-        $finalHandler = new class () implements RequestHandlerInterface {
+        $finalHandler = new class implements RequestHandlerInterface {
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
                 return (new Response())->withHeader('X-Handler', 'reached');
@@ -1097,7 +1097,7 @@ final class PathMiddlewareDecoratorTest extends TestCase
         self::assertInstanceOf(ServerRequestInterface::class, $request);
 
         // Delegating decorated middleware: delegates WITHOUT altering the path.
-        $decorated = new class () implements MiddlewareInterface {
+        $decorated = new class implements MiddlewareInterface {
             public function process(
                 ServerRequestInterface $request,
                 RequestHandlerInterface $handler
@@ -1107,7 +1107,7 @@ final class PathMiddlewareDecoratorTest extends TestCase
         };
 
         // Final handler captures the DOWNSTREAM path for inspection.
-        $finalHandler = new class () implements RequestHandlerInterface {
+        $finalHandler = new class implements RequestHandlerInterface {
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
                 return (new Response())->withHeader('X-Seen', $request->getUri()->getPath());
