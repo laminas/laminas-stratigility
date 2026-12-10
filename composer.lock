@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "27e8d4d765fd4303547f83cf067f993b",
+    "content-hash": "b1265cd1658c73742b1580633268f875",
     "packages": [
         {
             "name": "fig/http-message-util",
@@ -608,6 +608,11 @@
                 },
                 "branch-alias": {
                     "dev-main": "3.x-dev"
+                },
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
                 }
             },
             "autoload": {
