@@ -166,4 +166,70 @@ class PathMiddlewareDecoratorIntegrationTest extends TestCase
 
         return $pipeline;
     }
+
+    /**
+     * The single-decode fix must compose through Next/MiddlewarePipe: an outer
+     * "/foo" decorator applied at an encoded path ("/%66oo/...") must truncate
+     * correctly so a NESTED "/bar" decorator still sees "/baz", while the final
+     * handler receives the canonical decoded path "/foo/bar/baz".
+     */
+    public function testEncodedPathComposesThroughNestedPathDecoratorsInAPipeline(): void
+    {
+        $uri     = (new Uri())->withPath('/%66oo/bar/baz');
+        $request = (new ServerRequest())->withUri($uri);
+        self::assertInstanceOf(ServerRequestInterface::class, $request);
+
+        $finalHandler = $this->createMock(RequestHandlerInterface::class);
+        $finalHandler
+            ->expects(self::once())
+            ->method('handle')
+            ->with(
+                self::callback(static function (ServerRequestInterface $received): bool {
+                    self::assertSame(
+                        '/foo/bar/baz',
+                        $received->getUri()->getPath(),
+                        'Final handler must receive the canonical decoded path "/foo/bar/baz".'
+                    );
+                    return true;
+                })
+            )
+            ->willReturn(new Response());
+
+        $nested = $this->createMock(MiddlewareInterface::class);
+        $nested
+            ->expects(self::once())
+            ->method('process')
+            ->with(
+                self::callback(static function (ServerRequestInterface $received): bool {
+                    self::assertSame(
+                        '/baz',
+                        $received->getUri()->getPath(),
+                        'Nested "/bar" decorated middleware must see the truncated path "/baz".'
+                    );
+                    return true;
+                })
+            )
+            ->willReturnCallback(
+                static fn(ServerRequestInterface $req, RequestHandlerInterface $next): ResponseInterface =>
+                    $next->handle($req)
+            );
+
+        $guard = $this->createMock(MiddlewareInterface::class);
+        $guard
+            ->expects(self::once())
+            ->method('process')
+            ->willReturnCallback(
+                static fn(ServerRequestInterface $req, RequestHandlerInterface $next): ResponseInterface =>
+                    $next->handle($req)
+            );
+
+        $inner = new MiddlewarePipe();
+        $inner->pipe($guard);
+        $inner->pipe(new PathMiddlewareDecorator('/bar', $nested));
+
+        $pipeline = new MiddlewarePipe();
+        $pipeline->pipe(new PathMiddlewareDecorator('/foo', $inner));
+
+        $pipeline->process($request, $finalHandler);
+    }
 }
