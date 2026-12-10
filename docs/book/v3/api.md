@@ -222,7 +222,7 @@ $pipeline->pipe(new CallableMiddlewareDecorator(function ($req, $handler) {
 
 `Laminas\Stratigility\Middleware\DoublePassMiddlewareDecorator` provides the
 ability to decorate "double-pass", callable middleware (so-called because you
-pass the request _and_ response to the delegate) within a class implementing the
+pass the request *and* response to the delegate) within a class implementing the
 PSR-15 `MiddlewareInterface`. This allows you to adapt existing middleware with
 the double-pass interface to work with Stratigility.
 
