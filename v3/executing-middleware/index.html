@@ -424,6 +424,24 @@ the path <code>/api/users/foo</code> is matched, the <code>$api</code> middlewar
 request with the path <code>/users/foo</code>. This allows middleware segregated by path to
 be re-used without changes to its own internal routing.</p>
 </blockquote>
+<!-- markdownlint-disable-next-line heading-increment -->
+<blockquote>
+<h3 id="path-segregated-middleware-and-security-boundaries">Path-segregated middleware and security boundaries</h3>
+<p><code>PathMiddlewareDecorator</code> matches against the percent-decoded request path,
+consistent with the Mezzio FastRoute router, so percent-encoding a character of
+the prefix (or the bordering slash) will <strong>not</strong> skip the decorator.</p>
+<p>Even so, do not rely on path-segregated middleware as the <em>sole</em> security
+boundary. Bind authorization to the matched route result, and/or reject
+non-canonical paths at the edge of your pipeline (for example, respond with a
+400 when <code>rawurldecode($path) !== $path</code>). When the decorated middleware
+delegates, downstream layers receive the path with the prefix restored;
+characters that decoding turned into literal <code>%</code>, <code>?</code> or <code>#</code> are re-encoded so
+the path remains a valid URI and the router's decoded view stays consistent
+with a single decode of the original request. Avoid adding a further
+application-level decode before routing: the router decodes the path itself,
+so an extra decode could cause it to be decoded twice and reintroduce an
+encoding-based bypass.</p>
+</blockquote>
 <h2 id="handling-errors">Handling errors</h2>
 <p>While the above will give you a basic application, it has no error handling
 whatsoever. We recommend adding an initial middleware layer using the
