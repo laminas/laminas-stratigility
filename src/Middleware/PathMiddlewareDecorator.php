@@ -14,6 +14,7 @@ use function rtrim;
 use function str_starts_with;
 use function stripos;
 use function strlen;
+use function strtr;
 use function substr;
 
 /**
