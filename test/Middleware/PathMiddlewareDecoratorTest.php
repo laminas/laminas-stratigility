@@ -491,9 +491,8 @@ final class PathMiddlewareDecoratorTest extends TestCase
      * recognizes the path, the guard runs and blocks the request; when the
      * decorator fails to recognize the path, the request falls through to the
      * protected final handler, which is the access-control bypass.
-     *
-     * @dataProvider percentEncodedPathsBeneathPrefix
      */
+    #[DataProvider('percentEncodedPathsBeneathPrefix')]
     public function testPathSegregatedGuardIsAppliedForPercentEncodedPathsThatDecodeBeneathPrefix(
         string $requestPath,
         string $decodedPath
@@ -575,9 +574,8 @@ final class PathMiddlewareDecoratorTest extends TestCase
      * A guard that decodes the path for MATCHING but truncates the RAW URI path
      * would corrupt the request handed to the decorated middleware (e.g. it
      * would produce "in/secret" for "/%61dmin/secret"). This catches that bug.
-     *
-     * @dataProvider encodedPathsForTruncation
      */
+    #[DataProvider('encodedPathsForTruncation')]
     public function testTruncatedPathUsesDecodedPathForPercentEncodedRequests(
         string $requestPath,
         string $expectedTruncated
@@ -634,9 +632,8 @@ final class PathMiddlewareDecoratorTest extends TestCase
      * the canonical DECODED original path (e.g. "/admin/secret"), not a garbled
      * mix of the raw encoded prefix and the truncated path. It must also receive
      * a request instance distinct from the original (existing contract).
-     *
-     * @dataProvider encodedPathsForDelegation
      */
+    #[DataProvider('encodedPathsForDelegation')]
     public function testDelegatedRequestRestoresCanonicalDecodedPathForEncodedRequests(
         string $requestPath,
         string $expectedRestored
@@ -744,9 +741,8 @@ final class PathMiddlewareDecoratorTest extends TestCase
      * router decode a second time ("/admin%252Fsecret" -> "/admin%2Fsecret" ->
      * "/admin/secret"), reintroducing the bypass. These assertions prove the
      * single-decode / raw-on-non-match contract.
-     *
-     * @dataProvider doubleEncodedPaths
      */
+    #[DataProvider('doubleEncodedPaths')]
     public function testSingleDecodeDoesNotCanonicalizeNonMatchingRequests(string $requestPath): void
     {
         $uri     = (new Uri())->withPath($requestPath);
@@ -876,9 +872,8 @@ final class PathMiddlewareDecoratorTest extends TestCase
      * BC / no-op guard for canonical (non-encoded) paths: decorated and
      * restored paths are byte-identical to pre-fix behavior, and process() must
      * not mutate the original request object (PSR-7 immutability).
-     *
-     * @dataProvider canonicalPaths
      */
+    #[DataProvider('canonicalPaths')]
     public function testCanonicalPathsRemainByteIdenticalAndOriginalRequestIsNotMutated(
         string $prefix,
         string $requestPath,
@@ -967,9 +962,8 @@ final class PathMiddlewareDecoratorTest extends TestCase
      * code the %3F/%23 cases make Uri::withPath() throw an InvalidArgumentException
      * (surfacing as a test ERROR here), while the %25 cases expose a corrupted
      * path. This locks in the regression fix and the requested coverage gaps.
-     *
-     * @dataProvider encodedPathCharactersThatMustRemainEncoded
      */
+    #[DataProvider('encodedPathCharactersThatMustRemainEncoded')]
     public function testPercentEncodedPathCharactersDoNotThrowAndGuardIsApplied(
         string $requestPath,
         string $expectedTruncatedPath
@@ -1094,9 +1088,8 @@ final class PathMiddlewareDecoratorTest extends TestCase
      * dispatch a route it would otherwise 404 and no route-resolution discrepancy
      * is introduced. The strtr() re-encoding of the truncated path is what
      * preserves this; this test locks that regression fix in.
-     *
-     * @dataProvider delegationPathInvariantCases
      */
+    #[DataProvider('delegationPathInvariantCases')]
     public function testDelegatedRequestPreservesSingleDecodeEquivalence(string $rawPath): void
     {
         $uri     = (new Uri())->withPath($rawPath);
