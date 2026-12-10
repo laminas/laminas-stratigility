@@ -172,6 +172,36 @@ the path `/api/users/foo`, the `$api` middleware will receive a request with the
 path `/users/foo`. This allows middleware segregated by path to be re-used
 without changes to its own internal routing.
 
+#### Path matching and percent-encoding
+
+`PathMiddlewareDecorator` matches the prefix against the *percent-decoded*
+request path (using `rawurldecode()`), which is the same normalization the
+`Mezzio\Router\FastRouteRouter` applies before matching a route. As a result, a
+request whose path is percent-encoded still matches a decoded prefix: both
+`/%61dmin/users` and `/admin%2Fusers` match a decorator created with `/admin`,
+because they decode to `/admin/users`. Matching is therefore consistent with
+routing, and a percent-encoded prefix (or bordering slash) cannot be used to
+skip path-segregated middleware.
+
+Prefixes must be provided in decoded (canonical) form, exactly as routes are;
+the decorator does not decode the prefix itself. It decodes the request path
+once when deciding whether the middleware applies. When a non-root prefix
+matches, the decorated middleware receives a request with the matched, decoded
+prefix stripped from the path; requests that do not match are passed to the next
+handler with their original (undecoded) path unchanged.
+
+Two caveats:
+
+- When the decorated middleware delegates, downstream layers (including the
+  router) receive the path with the configured prefix restored. Characters that
+  decoding turned into literal `%`, `?` or `#` are re-encoded so the path stays a
+  valid URI and the router's decoded view remains consistent with a single decode
+  of the original request. This alignment is specific to routers such as
+  FastRoute that decode the raw path exactly once.
+- Do not rely on a raw path prefix as the sole security boundary. Bind
+  authorization to the matched route result, and/or reject non-canonical paths
+  at the edge of the pipeline.
+
 ### CallableMiddlewareDecorator
 
 `Laminas\Stratigility\Middleware\CallableMiddlewareDecorator` provides the ability
